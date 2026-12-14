@@ -726,9 +726,9 @@ addEventListener("drop", e => { e.preventDefault(); $("vung").classList.remove("
       if (numFmt && numFmt.indexOf('#,##0') !== -1){
         var dec = 0, m = numFmt.split(';')[0].match(/\.(0+)/);
         if (m) dec = m[1].length;
-        return v.toLocaleString('vi-VN', {minimumFractionDigits: dec, maximumFractionDigits: dec});
+        return v.toLocaleString('vi-VN', {minimumFractionDigits: dec, maximumFractionDigits: Math.max(dec, 3)});
       }
-      return String(v);
+      return String(v).replace('.', ',');
     }
     if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
     return String(v);
@@ -744,12 +744,15 @@ addEventListener("drop", e => { e.preventDefault(); $("vung").classList.remove("
   }
 
   // Chuyển workbook SheetJS (.xls) sang workbook ExcelJS
+  function fromA1(sh){
+    var r = XLSX.utils.decode_range(sh['!ref'] || 'A1'); r.s = {r: 0, c: 0}; return r;
+  }
   function xlsToExcelJS(buf){
-    var x = XLSX.read(buf, {type: 'array', cellDates: true});
+    var x = XLSX.read(buf, {type: 'array', cellDates: true, cellNF: true});
     var wb = new ExcelJS.Workbook();
     x.SheetNames.forEach(function(name){
       var sh = x.Sheets[name];
-      var aoa = XLSX.utils.sheet_to_json(sh, {header: 1, raw: true, defval: null});
+      var aoa = XLSX.utils.sheet_to_json(sh, {header: 1, raw: true, defval: null, range: fromA1(sh)});
       var ws = wb.addWorksheet(name);
       aoa.forEach(function(r){
         var fixed = r.map(function(v){
@@ -759,6 +762,9 @@ addEventListener("drop", e => { e.preventDefault(); $("vung").classList.remove("
           return v;
         });
         ws.addRow(fixed);
+      });
+      Object.keys(sh).forEach(function(a){
+        if (a[0] !== '!' && sh[a].t === 'n' && sh[a].z && sh[a].z !== 'General') ws.getCell(a).numFmt = sh[a].z;
       });
       if (sh['!cols']) sh['!cols'].forEach(function(c, i){ if (c && (c.wch || c.wpx)) ws.getColumn(i + 1).width = c.wch || c.wpx / 7; });
       if (aoa.length) ws.getRow(1).font = {bold: true};
