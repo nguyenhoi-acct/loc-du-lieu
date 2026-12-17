@@ -521,6 +521,8 @@ function so(v) {
   const n = Number(chu(v).replace(/\./g, "").replace(",", "."));
   return Number.isFinite(n) ? n : 0;
 }
+// Số lượng và đơn giá hiển thị đủ 3 số lẻ như phần mềm kế toán: 22.528,000
+const fmt3 = n => n.toLocaleString("vi-VN", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const fmt = (n, le = 3) => n.toLocaleString("vi-VN", { maximumFractionDigits: le });
 
 function phanTich(rows) {
@@ -615,9 +617,9 @@ function ve() {
     toDam(ma, h.ma, tu); ma.append(nutChep(h.ma, "mã hàng"));
     toDam(o("ten", ""), h.ten, tu);
     o("dvt", h.dvt || "—", "ĐVT");
-    const gia = o("so", h.gia ? fmt(h.gia, 0) : "—", "Đơn giá");
-    if (h.gia) gia.append(nutChep(String(Math.round(h.gia)), "đơn giá"));
-    o("so sl", fmt(h[truong]), nhan).append(nutChep(String(h[truong]).replace(".", DAU_THAP_PHAN), "số lượng"));
+    const gia = o("so", h.gia ? fmt3(h.gia) : "—", "Đơn giá");
+    if (h.gia) gia.append(nutChep(String(Math.round(h.gia * 1000) / 1000).replace(".", DAU_THAP_PHAN), "đơn giá"));
+    o("so sl", fmt3(h[truong]), nhan).append(nutChep(String(h[truong]).replace(".", DAU_THAP_PHAN), "số lượng"));
     khung.append(tr);
   }
   $("ds").replaceChildren(khung);
